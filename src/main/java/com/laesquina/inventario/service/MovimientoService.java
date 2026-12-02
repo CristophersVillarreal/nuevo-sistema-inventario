@@ -5,6 +5,8 @@ import com.laesquina.inventario.model.Producto;
 import com.laesquina.inventario.model.TipoMovimiento;
 import com.laesquina.inventario.repository.MovimientoInventarioRepository;
 import com.laesquina.inventario.repository.ProductoRepository;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -113,8 +115,15 @@ public class MovimientoService {
         mov.setId(null);
         mov.setProducto(p);
         mov.setFecha(LocalDateTime.now());
+        mov.setRegistradoPor(usuarioActual());
 
         productoRepository.save(p);
         return movimientoRepository.save(mov);
+    }
+
+    // Usuario autenticado (dueno del token JWT); null si no hay sesion (p. ej. en pruebas del servicio).
+    private String usuarioActual() {
+        Authentication autenticacion = SecurityContextHolder.getContext().getAuthentication();
+        return autenticacion != null && autenticacion.isAuthenticated() ? autenticacion.getName() : null;
     }
 }

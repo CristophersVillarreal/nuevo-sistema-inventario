@@ -1,12 +1,18 @@
 <div class="encabezado">
   <h2>Productos</h2>
-  @if (auth.esAdmin()) {
-  <button class="btn-primario" (click)="abrirNuevo()">+ Nuevo producto</button>
-  }
+  <div class="herramientas">
+    <input class="buscador" type="search" placeholder="Buscar por nombre, categoría o ubicación"
+           [value]="filtro()" (input)="filtro.set($any($event.target).value)" />
+    @if (auth.esAdmin()) {
+    <button class="btn-primario" (click)="abrirNuevo()">+ Nuevo producto</button>
+    }
+  </div>
 </div>
 
 @if (cargando()) {
 <p>Cargando…</p>
+} @else if (errorCarga()) {
+<p class="mensaje-error">{{ errorCarga() }}</p>
 } @else {
 <table>
   <thead>
@@ -24,7 +30,7 @@
   </tr>
   </thead>
   <tbody>
-  @for (p of productos(); track p.id) {
+  @for (p of productosFiltrados(); track p.id) {
   <tr [class.fila-alerta]="stockBajo(p)">
     <td>{{ p.id }}</td>
     <td>{{ p.nombre }}</td>
@@ -41,59 +47,67 @@
       <span class="badge badge-ok">OK</span>
       }
     </td>
-    <td>
+    <td class="acciones">
+      <button class="btn-chico" (click)="verHistorial(p)">Historial</button>
       @if (auth.esAdmin()) {
       <button class="btn-chico" (click)="editar(p)">Editar</button>
-      <button class="btn-chico btn-peligro" (click)="eliminar(p.id)">Eliminar</button>
-      } @else {
-      <span class="sin-permiso">—</span>
+      <button class="btn-chico btn-peligro" (click)="eliminar(p)">Eliminar</button>
       }
     </td>
   </tr>
+  } @empty {
+  <tr><td colspan="10" class="vacio">No hay productos que coincidan con la búsqueda.</td></tr>
   }
   </tbody>
 </table>
 }
 
 @if (modalAbierto()) {
-<div class="fondo-modal" (click)="cerrarModal()">
-  <div class="modal" (click)="$event.stopPropagation()">
-    <h3>{{ modalTitulo() }}</h3>
+<app-modal [titulo]="modalTitulo()" (cerrar)="cerrarModal()">
+  <form class="form-modal" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <div class="campo">
+      <label for="nombre">Nombre</label>
+      <input id="nombre" type="text" formControlName="nombre" [class.invalido]="invalido('nombre')" />
+      @if (invalido('nombre')) { <p class="error-campo">El nombre es obligatorio (máximo 100 caracteres).</p> }
+    </div>
 
-    <label>Nombre</label>
-    <input type="text" [(ngModel)]="nombre" />
-
-    <label>Categoría</label>
-    <select [(ngModel)]="categoriaId">
-      <option [ngValue]="null">Seleccione…</option>
-      @for (c of categorias(); track c.id) {
-      <option [ngValue]="c.id">{{ c.nombre }}</option>
-      }
-    </select>
+    <div class="campo">
+      <label for="categoria">Categoría</label>
+      <select id="categoria" formControlName="categoriaId" [class.invalido]="invalido('categoriaId')">
+        <option [ngValue]="null">Seleccione…</option>
+        @for (c of categorias(); track c.id) {
+        <option [ngValue]="c.id">{{ c.nombre }}</option>
+        }
+      </select>
+      @if (invalido('categoriaId')) { <p class="error-campo">Seleccione una categoría.</p> }
+    </div>
 
     <div class="fila-2">
-      <div>
-        <label>Ubicación</label>
-        <input type="text" [(ngModel)]="ubicacion" placeholder="Pasillo 2 - Estante B" />
+      <div class="campo">
+        <label for="ubicacion">Ubicación</label>
+        <input id="ubicacion" type="text" formControlName="ubicacion" placeholder="Pasillo 2 - Estante B" />
       </div>
-      <div>
-        <label>Fecha de vencimiento</label>
-        <input type="date" [(ngModel)]="fechaVencimiento" />
+      <div class="campo">
+        <label for="vence">Fecha de vencimiento</label>
+        <input id="vence" type="date" formControlName="fechaVencimiento" />
       </div>
     </div>
 
     <div class="fila-3">
-      <div>
-        <label>Precio (S/)</label>
-        <input type="number" step="0.01" min="0" [(ngModel)]="precio" />
+      <div class="campo">
+        <label for="precio">Precio (S/)</label>
+        <input id="precio" type="number" step="0.01" min="0" formControlName="precio" [class.invalido]="invalido('precio')" />
+        @if (invalido('precio')) { <p class="error-campo">Debe ser 0 o más.</p> }
       </div>
-      <div>
-        <label>Stock</label>
-        <input type="number" min="0" [(ngModel)]="stock" />
+      <div class="campo">
+        <label for="stock">Stock</label>
+        <input id="stock" type="number" min="0" formControlName="stock" [class.invalido]="invalido('stock')" />
+        @if (invalido('stock')) { <p class="error-campo">Debe ser 0 o más.</p> }
       </div>
-      <div>
-        <label>Stock mínimo</label>
-        <input type="number" min="0" [(ngModel)]="stockMinimo" />
+      <div class="campo">
+        <label for="stockMinimo">Stock mínimo</label>
+        <input id="stockMinimo" type="number" min="0" formControlName="stockMinimo" [class.invalido]="invalido('stockMinimo')" />
+        @if (invalido('stockMinimo')) { <p class="error-campo">Debe ser 0 o más.</p> }
       </div>
     </div>
 
@@ -102,9 +116,11 @@
     }
 
     <div class="acciones-modal">
-      <button class="btn-secundario" (click)="cerrarModal()">Cancelar</button>
-      <button class="btn-primario" (click)="guardar()">Guardar</button>
+      <button type="button" class="btn-secundario" (click)="cerrarModal()">Cancelar</button>
+      <button type="submit" class="btn-primario" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
     </div>
-  </div>
-</div>
+  </form>
+</app-modal>
 }

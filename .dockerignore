@@ -1,0 +1,6 @@
+target/
+frontend/
+fotos-perfil/
+.git/
+*.md
+docs/

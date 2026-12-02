@@ -21,6 +21,15 @@
           {{ cargando ? 'Ingresando…' : 'Iniciar sesión' }}
         </button>
       </form>
+
+      <p class="estado-api" [class]="'estado-api ' + estadoApi()">
+        <span class="punto"></span>
+        @switch (estadoApi()) {
+          @case ('conectado') { Servidor conectado }
+          @case ('sin-conexion') { Servidor no disponible }
+          @default { Verificando servidor… }
+        }
+      </p>
     </div>
 
     <!-- Columna decorativa -->

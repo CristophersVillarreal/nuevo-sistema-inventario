@@ -5,4 +5,55 @@ html, body {
   margin: 0;
   padding: 0;
   height: 100%;
-}/* You can add global styles to this file, and also import other style files */
+}
+
+/* Estilos de formulario compartidos por los modales (Productos, Usuarios, Movimientos). */
+.form-modal label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #555;
+  display: block;
+  margin-bottom: 4px;
+}
+.form-modal input,
+.form-modal select {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+.form-modal input.invalido,
+.form-modal select.invalido {
+  border-color: #c0392b;
+  background: #fffafa;
+}
+.form-modal .campo {
+  margin-bottom: 14px;
+}
+.form-modal .error-campo {
+  color: #c0392b;
+  font-size: 11.5px;
+  margin: 4px 0 0;
+}
+.form-modal .fila-2,
+.form-modal .fila-3 {
+  display: grid;
+  gap: 10px;
+}
+.form-modal .fila-2 { grid-template-columns: 1fr 1fr; }
+.form-modal .fila-3 { grid-template-columns: 1fr 1fr 1fr; }
+.form-modal .mensaje-error {
+  color: #c0392b;
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+.form-modal .acciones-modal {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+.form-modal button[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

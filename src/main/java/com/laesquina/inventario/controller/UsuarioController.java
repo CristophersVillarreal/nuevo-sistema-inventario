@@ -38,6 +38,15 @@ public class UsuarioController {
     @PostMapping
     public Map<String, Object> crear(@RequestBody Map<String, String> body) {
         String username = body.get("username");
+        String password = body.get("password");
+        // Validaciones minimas: el formulario de Angular tambien las aplica, pero la regla real esta aqui.
+        if (username == null || username.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre de usuario es obligatorio");
+        }
+        if (password == null || password.length() < 8) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña debe tener al menos 8 caracteres");
+        }
+        username = username.trim();
         if (usuarioRepository.existsByUsername(username)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ese nombre de usuario ya existe");
         }
@@ -46,7 +55,7 @@ public class UsuarioController {
 
         Usuario usuario = new Usuario(
                 username,
-                passwordEncoder.encode(body.get("password")),
+                passwordEncoder.encode(password),
                 rol,
                 body.get("nombre"),
                 body.get("apellidos")

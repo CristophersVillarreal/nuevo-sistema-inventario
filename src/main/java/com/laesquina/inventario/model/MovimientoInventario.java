@@ -32,6 +32,11 @@ public class MovimientoInventario {
     @Column(nullable = false)
     private LocalDateTime fecha;
 
+    // Auditoria: usuario que registro el movimiento. Lo asigna el servidor a partir del token JWT,
+    // nunca el cliente. Es opcional para conservar los movimientos registrados antes de este cambio.
+    @Column(name = "registrado_por", length = 50)
+    private String registradoPor;
+
     // Muchos movimientos pertenecen a un producto (clave foranea id_producto).
     @NotNull(message = "El producto es obligatorio")
     @ManyToOne
@@ -77,6 +82,14 @@ public class MovimientoInventario {
 
     public void setFecha(LocalDateTime fecha) {
         this.fecha = fecha;
+    }
+
+    public String getRegistradoPor() {
+        return registradoPor;
+    }
+
+    public void setRegistradoPor(String registradoPor) {
+        this.registradoPor = registradoPor;
     }
 
     public Producto getProducto() {

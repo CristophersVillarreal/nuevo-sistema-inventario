@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { API_URL, urlFotoPerfil } from './inventario';
 
 // Respuesta de POST /api/auth/login
 interface RespuestaLogin {
@@ -44,7 +45,7 @@ export class Auth {
   async iniciarSesion(usuario: string, password: string): Promise<boolean> {
     try {
       const r = await firstValueFrom(
-        this.http.post<RespuestaLogin>('http://localhost:8080/api/auth/login', { username: usuario, password })
+        this.http.post<RespuestaLogin>(`${API_URL}/auth/login`, { username: usuario, password })
       );
       this.aplicarSesion({
         token: r.token,
@@ -88,7 +89,7 @@ export class Auth {
   }
 
   urlFoto(): string {
-    return this.foto() ? `http://localhost:8080/fotos-perfil/${this.foto()}` : '';
+    return urlFotoPerfil(this.foto());
   }
 
   obtenerToken(): string | null {

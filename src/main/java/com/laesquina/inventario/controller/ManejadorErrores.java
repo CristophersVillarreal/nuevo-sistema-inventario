@@ -8,6 +8,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -61,6 +62,15 @@ public class ManejadorErrores {
     public ResponseEntity<ErrorRespuesta> parametroInvalido(MethodArgumentTypeMismatchException ex,
                                                             HttpServletRequest req) {
         return responder(HttpStatus.BAD_REQUEST, "Valor inválido para el parámetro " + ex.getName(), req);
+    }
+
+    // Errores lanzados con un codigo explicito (usuarios y perfil): 400, 404, 409...
+    // Se devuelven con el mismo formato JSON, para que Angular lea siempre el campo "mensaje".
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorRespuesta> conCodigo(ResponseStatusException ex, HttpServletRequest req) {
+        HttpStatus s = HttpStatus.valueOf(ex.getStatusCode().value());
+        String mensaje = ex.getReason() != null ? ex.getReason() : s.getReasonPhrase();
+        return responder(s, mensaje, req);
     }
 
     private ResponseEntity<ErrorRespuesta> responder(HttpStatus s, String mensaje, HttpServletRequest req) {

@@ -1,9 +1,10 @@
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
 import { AsistenteChat } from '../../core/asistente-chat';
 import { MarkdownModule } from 'ngx-markdown';
+import { Inventario } from '../../core/inventario';
+
 @Component({
   selector: 'app-asistente',
   imports: [CommonModule, FormsModule, MarkdownModule],
@@ -14,7 +15,7 @@ export class Asistente {
   pregunta = '';
   enviando = signal(false);
 
-  constructor(public chat: AsistenteChat, private http: HttpClient) {}
+  constructor(public chat: AsistenteChat, private inventario: Inventario) {}
 
   enviar(): void {
     const texto = this.pregunta.trim();
@@ -25,8 +26,8 @@ export class Asistente {
     this.enviando.set(true);
     this.chat.agregarMensajeUsuario(id, texto);
 
-    this.http
-      .post<{ respuesta: string }>('http://localhost:8080/api/asistente/consultar', { pregunta: texto })
+    this.inventario
+      .consultarAsistente(texto)
       .subscribe({
         next: (res) => {
           this.chat.agregarRespuesta(id, res.respuesta);

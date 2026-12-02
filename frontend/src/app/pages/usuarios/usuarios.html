@@ -41,30 +41,36 @@
 }
 
 @if (modalAbierto()) {
-<div class="fondo-modal" (click)="cerrarModal()">
-  <div class="modal" (click)="$event.stopPropagation()">
-    <h3>Nuevo usuario</h3>
+<app-modal titulo="Nuevo usuario" (cerrar)="cerrarModal()">
+  <form class="form-modal" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <div class="campo">
+      <label for="username">Usuario (para iniciar sesión)</label>
+      <input id="username" type="text" formControlName="username" autocomplete="off" [class.invalido]="invalido('username')" />
+      @if (invalido('username')) { <p class="error-campo">Obligatorio; solo letras, números, punto, guion o guion bajo.</p> }
+    </div>
 
-    <label>Usuario (para iniciar sesión)</label>
-    <input type="text" [(ngModel)]="username" />
+    <div class="campo">
+      <label for="password">Contraseña</label>
+      <input id="password" type="password" formControlName="password" autocomplete="new-password" [class.invalido]="invalido('password')" />
+      @if (invalido('password')) { <p class="error-campo">Mínimo 8 caracteres.</p> }
+    </div>
 
-    <label>Contraseña</label>
-    <input type="password" [(ngModel)]="password" />
-
-    <label>Rol</label>
-    <select [(ngModel)]="rol">
-      <option value="OPERADOR">Operador</option>
-      <option value="ADMIN">Administrador</option>
-    </select>
+    <div class="campo">
+      <label for="rol">Rol</label>
+      <select id="rol" formControlName="rol">
+        <option value="OPERADOR">Operador</option>
+        <option value="ADMIN">Administrador</option>
+      </select>
+    </div>
 
     <div class="fila-2">
-      <div>
-        <label>Nombre</label>
-        <input type="text" [(ngModel)]="nombre" />
+      <div class="campo">
+        <label for="nombre">Nombre</label>
+        <input id="nombre" type="text" formControlName="nombre" />
       </div>
-      <div>
-        <label>Apellidos</label>
-        <input type="text" [(ngModel)]="apellidos" />
+      <div class="campo">
+        <label for="apellidos">Apellidos</label>
+        <input id="apellidos" type="text" formControlName="apellidos" />
       </div>
     </div>
 
@@ -73,9 +79,9 @@
     }
 
     <div class="acciones-modal">
-      <button class="btn-secundario" (click)="cerrarModal()">Cancelar</button>
-      <button class="btn-primario" (click)="guardar()">Crear usuario</button>
+      <button type="button" class="btn-secundario" (click)="cerrarModal()">Cancelar</button>
+      <button type="submit" class="btn-primario" [disabled]="guardando()">{{ guardando() ? 'Creando…' : 'Crear usuario' }}</button>
     </div>
-  </div>
-</div>
+  </form>
+</app-modal>
 }

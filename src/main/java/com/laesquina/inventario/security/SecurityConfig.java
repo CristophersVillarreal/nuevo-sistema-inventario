@@ -50,6 +50,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Inicio de sesion: publico (es donde se obtiene el token)
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                // Recurso publico de verificacion de la API (no expone datos del inventario)
+                .requestMatchers(HttpMethod.GET, "/api/publico/**").permitAll()
                 // Pagina interna de errores de Spring Boot (no expone datos del inventario)
                 .requestMatchers("/error").permitAll()
                 // Fotos de perfil: las muestra la interfaz en etiquetas <img>, sin token

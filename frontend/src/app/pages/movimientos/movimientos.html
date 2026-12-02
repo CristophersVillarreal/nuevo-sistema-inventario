@@ -1,0 +1,140 @@
+<div class="encabezado">
+  <div>
+    <h2>Movimientos de inventario</h2>
+    <p class="subtitulo">Entradas y salidas registradas en MySQL. Cada registro actualiza el stock en una transacción.</p>
+  </div>
+  <div class="botones">
+    <button class="btn-entrada" (click)="abrirIndividual('ENTRADA')">+ Entrada</button>
+    <button class="btn-salida" (click)="abrirIndividual('SALIDA')">− Salida</button>
+    <button class="btn-secundario" (click)="abrirLote()">Registro por lote</button>
+  </div>
+</div>
+
+<div class="filtros">
+  <label for="filtro">Historial de</label>
+  <select id="filtro" [value]="productoFiltro() ?? ''" (change)="filtrarPorProducto($any($event.target).value)">
+    <option value="">Todos los productos</option>
+    @for (p of productos(); track p.id) {
+    <option [value]="p.id" [selected]="p.id === productoFiltro()">{{ p.nombre }}</option>
+    }
+  </select>
+  @if (productoSeleccionado(); as p) {
+  <span class="stock-actual">Stock actual: <strong>{{ p.stock }}</strong> (mínimo {{ p.stockMinimo }})</span>
+  }
+</div>
+
+@if (mensajeOk()) {
+<p class="mensaje-ok">{{ mensajeOk() }}</p>
+}
+
+<div class="tarjetas">
+  <div class="tarjeta"><span>Movimientos</span><strong>{{ movimientos().length }}</strong></div>
+  <div class="tarjeta entrada"><span>Unidades ingresadas</span><strong>{{ totalEntradas() }}</strong></div>
+  <div class="tarjeta salida"><span>Unidades retiradas</span><strong>{{ totalSalidas() }}</strong></div>
+</div>
+
+@if (cargando()) {
+<p>Cargando…</p>
+} @else if (errorCarga()) {
+<p class="mensaje-error">{{ errorCarga() }}</p>
+} @else {
+<table>
+  <thead>
+  <tr>
+    <th>Fecha y hora</th>
+    <th>Producto</th>
+    <th>Tipo</th>
+    <th>Cantidad</th>
+    <th>Registrado por</th>
+  </tr>
+  </thead>
+  <tbody>
+  @for (m of movimientos(); track m.id) {
+  <tr>
+    <td>{{ m.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+    <td>{{ m.producto.nombre }}</td>
+    <td><span class="badge" [class.badge-ok]="m.tipo === 'ENTRADA'" [class.badge-danger]="m.tipo === 'SALIDA'">{{ m.tipo }}</span></td>
+    <td>{{ m.tipo === 'ENTRADA' ? '+' : '−' }}{{ m.cantidad }}</td>
+    <td>{{ m.registradoPor || '—' }}</td>
+  </tr>
+  } @empty {
+  <tr><td colspan="5" class="vacio">Aún no hay movimientos registrados.</td></tr>
+  }
+  </tbody>
+</table>
+}
+
+@if (modal() === 'individual') {
+<app-modal [titulo]="form.value.tipo === 'SALIDA' ? 'Registrar salida' : 'Registrar entrada'" (cerrar)="cerrarModal()">
+  <form class="form-modal" [formGroup]="form" (ngSubmit)="registrar()" novalidate>
+    <div class="campo">
+      <label for="tipo">Tipo</label>
+      <select id="tipo" formControlName="tipo">
+        <option value="ENTRADA">ENTRADA (llegada de mercadería)</option>
+        <option value="SALIDA">SALIDA (venta, despacho o merma)</option>
+      </select>
+    </div>
+    <div class="campo">
+      <label for="producto">Producto</label>
+      <select id="producto" formControlName="productoId" [class.invalido]="invalido('productoId')">
+        <option [ngValue]="null">Seleccione…</option>
+        @for (p of productos(); track p.id) {
+        <option [ngValue]="p.id">{{ p.nombre }} (stock {{ p.stock }})</option>
+        }
+      </select>
+      @if (invalido('productoId')) { <p class="error-campo">Seleccione un producto.</p> }
+    </div>
+    <div class="campo">
+      <label for="cantidad">Cantidad</label>
+      <input id="cantidad" type="number" min="1" formControlName="cantidad"
+             [class.invalido]="invalido('cantidad') || salidaExcedeStock()" />
+      @if (invalido('cantidad')) { <p class="error-campo">La cantidad debe ser mayor que cero.</p> }
+      @if (salidaExcedeStock()) { <p class="error-campo">Supera el stock disponible ({{ stockDe(form.value.productoId) }}).</p> }
+    </div>
+
+    @if (errorForm()) { <p class="mensaje-error">{{ errorForm() }}</p> }
+
+    <div class="acciones-modal">
+      <button type="button" class="btn-secundario" (click)="cerrarModal()">Cancelar</button>
+      <button type="submit" class="btn-primario" [disabled]="guardando()">{{ guardando() ? 'Registrando…' : 'Registrar' }}</button>
+    </div>
+  </form>
+</app-modal>
+}
+
+@if (modal() === 'lote') {
+<app-modal titulo="Registro por lote (todo o nada)" [ancho]="640" (cerrar)="cerrarModal()">
+  <form class="form-modal" [formGroup]="formLote" (ngSubmit)="registrarLote()" novalidate>
+    <p class="ayuda">Útil para registrar la recepción de un pedido. Si un ítem falla, no se registra ninguno.</p>
+    <div formArrayName="items">
+      @for (item of items.controls; track $index; let i = $index) {
+      <div class="fila-lote" [formGroupName]="i">
+        <span class="numero">{{ i + 1 }}</span>
+        <select formControlName="tipo">
+          <option value="ENTRADA">ENTRADA</option>
+          <option value="SALIDA">SALIDA</option>
+        </select>
+        <select formControlName="productoId" [class.invalido]="item.get('productoId')?.invalid && item.get('productoId')?.touched">
+          <option [ngValue]="null">Producto…</option>
+          @for (p of productos(); track p.id) {
+          <option [ngValue]="p.id">{{ p.nombre }} ({{ p.stock }})</option>
+          }
+        </select>
+        <input type="number" min="1" formControlName="cantidad"
+               [class.invalido]="(item.get('cantidad')?.invalid && item.get('cantidad')?.touched) || item.hasError('stockInsuficiente')" />
+        <button type="button" class="btn-quitar" (click)="quitarItem(i)" [disabled]="items.length === 1" aria-label="Quitar ítem">×</button>
+      </div>
+      @if (item.hasError('stockInsuficiente')) { <p class="error-campo">Ítem {{ i + 1 }}: la salida supera el stock disponible.</p> }
+      }
+    </div>
+    <button type="button" class="btn-agregar" (click)="agregarItem()">+ Agregar ítem</button>
+
+    @if (errorForm()) { <p class="mensaje-error">{{ errorForm() }}</p> }
+
+    <div class="acciones-modal">
+      <button type="button" class="btn-secundario" (click)="cerrarModal()">Cancelar</button>
+      <button type="submit" class="btn-primario" [disabled]="guardando()">{{ guardando() ? 'Registrando…' : 'Registrar lote' }}</button>
+    </div>
+  </form>
+</app-modal>
+}

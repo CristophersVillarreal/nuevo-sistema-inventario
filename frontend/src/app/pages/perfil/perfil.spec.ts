@@ -1,22 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
 import { Perfil } from './perfil';
+import { proveedoresDePrueba } from '../../testing';
 
 describe('Perfil', () => {
-  let component: Perfil;
   let fixture: ComponentFixture<Perfil>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [Perfil],
-    }).compileComponents();
-
+    sessionStorage.clear();
+    await TestBed.configureTestingModule({ imports: [Perfil], providers: proveedoresDePrueba }).compileComponents();
     fixture = TestBed.createComponent(Perfil);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('se crea sin depender del backend', () => {
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });

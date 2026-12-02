@@ -1,7 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Inventario, PerfilUsuario } from '../../core/inventario';
+import { Inventario, PerfilUsuario, urlFotoPerfil } from '../../core/inventario';
 import { Auth } from '../../core/auth';
 
 @Component({
@@ -31,8 +31,7 @@ export class Perfil implements OnInit {
   }
 
   urlFoto(): string {
-    const foto = this.perfil()?.foto;
-    return foto ? `http://localhost:8080/fotos-perfil/${foto}` : '';
+    return urlFotoPerfil(this.perfil()?.foto);
   }
 
   inicial(): string {

@@ -1,0 +1,9 @@
+<div class="fondo-modal" (click)="cerrar.emit()">
+  <div class="modal" role="dialog" [attr.aria-label]="titulo()" [style.width.px]="ancho()" (click)="$event.stopPropagation()">
+    <div class="cabecera">
+      <h3>{{ titulo() }}</h3>
+      <button type="button" class="btn-cerrar" aria-label="Cerrar" (click)="cerrar.emit()">×</button>
+    </div>
+    <ng-content />
+  </div>
+</div>

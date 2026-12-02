@@ -1,0 +1,49 @@
+# Despliegue propuesto: MySQL + backend Spring Boot + frontend Angular (Nginx).
+# Uso (desde la raiz del repositorio o de la carpeta PROYECTO_FINAL):
+#       1) copiar .env.example como .env y completar los valores
+#       2) docker compose up -d --build
+#       3) abrir http://<servidor>  (Nginx en el puerto 80)
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - datos-mysql:/var/lib/mysql
+      # Crea la base de datos y los datos de prueba solo la primera vez
+      - ./database/script_base_datos.sql:/docker-entrypoint-initdb.d/01_script_base_datos.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_PASSWORD}"]
+      interval: 10s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: .
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/laesquina?serverTimezone=America/Lima
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      CORS_ORIGENES: ${CORS_ORIGENES}
+      SHOW_SQL: "false"
+    volumes:
+      - fotos-perfil:/app/fotos-perfil
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+    # Sin "ports": la API no se expone directamente; solo Nginx la alcanza por la red interna.
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  datos-mysql:
+  fotos-perfil:

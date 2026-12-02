@@ -144,6 +144,35 @@ class SeguridadTest {
     }
 
     @Test
+    @DisplayName("Auditoria: el movimiento guarda el usuario del token")
+    void movimientoGuardaUsuario() throws Exception {
+        mvc.perform(post("/api/movimientos").header("Authorization", bearer(operador, operadorPass))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tipo\":\"ENTRADA\",\"cantidad\":2,\"producto\":{\"id\":1},"
+                                + "\"registradoPor\":\"otro\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.registradoPor").value(operador));
+    }
+
+    @Test
+    @DisplayName("Recurso publico /api/publico/saludo sin token -> 200")
+    void saludoPublico() throws Exception {
+        mvc.perform(get("/api/publico/saludo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensaje").isNotEmpty());
+    }
+
+    @Test
+    @DisplayName("Crear usuario con contraseña corta -> 400 con mensaje")
+    void usuarioConClaveCorta() throws Exception {
+        mvc.perform(post("/api/usuarios").header("Authorization", bearer(admin, adminPass))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"nuevo\",\"password\":\"123\",\"rol\":\"OPERADOR\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("La contraseña debe tener al menos 8 caracteres"));
+    }
+
+    @Test
     @DisplayName("Operador intenta modificar una categoria -> 403")
     void operadorNoModificaCategoria() throws Exception {
         mvc.perform(put("/api/categorias/1").header("Authorization", bearer(operador, operadorPass))

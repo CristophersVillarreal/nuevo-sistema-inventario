@@ -1,0 +1,33 @@
+.encabezado { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; gap: 16px; }
+.encabezado h2 { margin: 0 0 4px; }
+.subtitulo { margin: 0; color: #777; font-size: 13px; }
+.botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-entrada, .btn-salida, .btn-primario, .btn-secundario {
+  border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600;
+}
+.btn-entrada, .btn-primario { background: #2e7d32; color: #fff; }
+.btn-salida { background: #c0392b; color: #fff; }
+.btn-secundario { background: #eee; color: #333; }
+.filtros { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 13px; }
+.filtros select { padding: 8px 10px; border: 1px solid #ddd; border-radius: 8px; min-width: 240px; }
+.stock-actual { color: #555; }
+.tarjetas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+.tarjeta { background: #fff; border-radius: 10px; padding: 14px 16px; border-left: 4px solid #2e2a3d; }
+.tarjeta span { display: block; font-size: 12px; color: #777; }
+.tarjeta strong { font-size: 22px; }
+.tarjeta.entrada { border-left-color: #2e7d32; }
+.tarjeta.salida { border-left-color: #c0392b; }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; }
+th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid #eee; font-size: 14px; }
+th { background: #f7f7f8; font-size: 12px; color: #555; }
+.badge { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.badge-ok { background: #e8f5e9; color: #2e7d32; }
+.badge-danger { background: #fdecea; color: #c0392b; }
+.vacio { text-align: center; color: #888; padding: 24px; }
+.mensaje-ok { background: #e8f5e9; color: #1b5e20; padding: 10px 14px; border-radius: 8px; font-size: 13px; }
+.mensaje-error { color: #c0392b; }
+.ayuda { font-size: 12.5px; color: #666; margin: 0 0 12px; }
+.fila-lote { display: grid; grid-template-columns: 22px 120px 1fr 90px 32px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.numero { font-size: 12px; color: #888; text-align: right; }
+.btn-quitar { border: none; background: #fdecea; color: #c0392b; border-radius: 6px; height: 34px; cursor: pointer; font-size: 18px; }
+.btn-agregar { border: 1px dashed #bbb; background: #fafafa; border-radius: 8px; padding: 8px 12px; cursor: pointer; margin: 4px 0 14px; }

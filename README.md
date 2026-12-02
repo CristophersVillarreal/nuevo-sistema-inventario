@@ -1,5 +1,8 @@
 
 
+> **Nota para la entrega (PROYECTO_FINAL):** en esta carpeta solo está el backend. El frontend está en `../frontend-angular` (donde este README dice `frontend/`) y el script SQL en `../database/script_base_datos.sql`. Las instrucciones completas están en `../README.txt`.
+
+
 Readme · MD
 # Sistema de Gestión de Inventario – Minimarket "La Esquina"
 
@@ -17,7 +20,8 @@ natural basándose en los datos reales de la base de datos.
 |---|---|
 | 1 | API REST de productos con datos en memoria. |
 | 2 | Persistencia en MySQL con JPA/Hibernate, consultas JPQL, transacciones y seguridad por roles. |
-| **3 (actual)** | Frontend en Angular (login, dashboard, CRUD, alertas, gestión de usuarios, perfil), autenticación con **JWT** y asistente de inventario con IA real (Groq). |
+| 3 | Frontend en Angular (login, dashboard, CRUD, alertas, gestión de usuarios, perfil), autenticación con **JWT** y asistente de inventario con IA real (Groq). |
+| **Final (actual)** | Vista de **movimientos** (entradas, salidas, lote e historial), **reportes**, guard por rol, formularios reactivos con validaciones, configuración por **entornos**, auditoría de movimientos, recurso público `/api/publico/saludo`, pruebas del frontend, **script SQL** y despliegue con **Docker + Nginx**. |
  
 ---
 
@@ -50,7 +54,12 @@ No hace falta instalar Maven: el proyecto incluye el *wrapper* (`mvnw` / `mvnw.c
 ```sql
    CREATE DATABASE laesquina;
 ```
-3. **No hay que crear tablas**: Hibernate las genera en el primer arranque (`ddl-auto=update`) y
+3. **Opción recomendada para la entrega: ejecutar el script** `database/script_base_datos.sql`
+   (crea la base `laesquina`, las 5 tablas y los datos de prueba):
+```bash
+   mysql -u root -p < database/script_base_datos.sql
+```
+4. **Alternativa**: no crear tablas: Hibernate las genera en el primer arranque (`ddl-auto=update`) y
    `DataInitializer` carga los roles, los usuarios, las categorías y los productos de prueba
    **solo si las tablas están vacías**. Los reinicios no duplican ni borran datos.
 ---
@@ -67,6 +76,8 @@ Las credenciales **no se escriben en el código**. Se leen de variables de entor
 | `GROQ_API_KEY` | *(vacío)* | **API Key de Groq, obligatoria para el asistente con IA (ver sección 9)** |
 | `JWT_SECRET` | clave de desarrollo | Clave para firmar los tokens JWT (mínimo 32 caracteres). **Obligatorio definirla fuera del entorno local** |
 | `JWT_EXPIRACION_MINUTOS` | `480` | Duración del token (480 min = 8 horas) |
+| `CORS_ORIGENES` | `http://localhost:4200` | Orígenes del frontend autorizados (separados por comas) |
+| `SHOW_SQL` | `true` | Mostrar el SQL de Hibernate en consola (`false` en producción) |
 
 **NetBeans**: clic derecho en el proyecto → *Properties* → *Actions* → *Run project* → en
 *Set Properties* agregar las líneas `Env.DB_PASSWORD=tu_clave` y `Env.GROQ_API_KEY=tu_key` (lo mismo para *Debug project*).
@@ -145,10 +156,12 @@ Los crea `DataInitializer` con la contraseña **cifrada con BCrypt**:
 |---|---|---|---|
 | Login | `/login` | Todos | Pantalla de acceso propia (no el cuadro del navegador) |
 | Panel | `/dashboard/panel` | ADMIN y OPERADOR | Tarjetas resumen, gráficos dinámicos (stock por categoría, % de productos sin alerta, top productos) y calendario interactivo de vencimientos |
-| Productos | `/dashboard/productos` | ADMIN y OPERADOR (CRUD solo ADMIN) | Listado completo con crear/editar/eliminar; el Operador solo consulta |
+| Productos | `/dashboard/productos` | ADMIN y OPERADOR (CRUD solo ADMIN) | Listado con buscador, crear/editar/eliminar (formulario reactivo con validaciones) y acceso al historial; el Operador solo consulta |
+| Movimientos | `/dashboard/movimientos` | ADMIN y OPERADOR | Registrar entradas y salidas, registro por lote (todo o nada) e historial por producto con el usuario que registró cada movimiento |
 | Alertas de stock | `/dashboard/alertas` | ADMIN y OPERADOR | Productos con stock bajo (con indicador de severidad) y próximos a vencer |
+| Reportes | `/dashboard/reportes` | ADMIN y OPERADOR | Inventario valorizado por categoría y movimientos por rango de fechas; exportación a CSV e impresión |
 | Asistente IA | `/dashboard/asistente` | ADMIN y OPERADOR | Chat con IA real (Groq), con historial de conversaciones, limitado estrictamente a consultas de inventario |
-| Usuarios | `/dashboard/usuarios` | Solo ADMIN | Listar, crear usuarios con rol, y activar/desactivar cuentas |
+| Usuarios | `/dashboard/usuarios` | Solo ADMIN (protegida con `rolGuard`) | Listar, crear usuarios con rol, y activar/desactivar cuentas |
 | Mi perfil | `/dashboard/perfil` | ADMIN y OPERADOR | Cada usuario edita su propio nombre, apellidos y foto (usuario y contraseña quedan bloqueados) |
  
 ---
@@ -182,7 +195,7 @@ Respuestas de seguridad (siempre en JSON):
 En Angular, el token se guarda en `sessionStorage`: la sesión **sobrevive a recargar la página**, se borra al
 cerrar la pestaña o con **Cerrar sesión**, y si el backend responde 401 se vuelve automáticamente al login.
 
-Todas las rutas, salvo el inicio de sesión y las fotos de perfil, exigen un token válido.
+Todas las rutas, salvo el inicio de sesión, `GET /api/publico/saludo` y las fotos de perfil, exigen un token válido.
 
 ### Inventario (ya existentes)
 
@@ -206,6 +219,7 @@ Todas las rutas, salvo el inicio de sesión y las fotos de perfil, exigen un tok
 
 | Método | Ruta | ADMIN | OPERADOR | Descripción |
 |---|---|:-:|:-:|---|
+| GET | `/api/publico/saludo` | público | público | Recurso público de verificación (lo consume la pantalla de login) |
 | POST | `/api/auth/login` | público | público | Inicia sesión y devuelve el token JWT (401 si las credenciales son incorrectas o la cuenta está desactivada) |
 | GET | `/api/auth/me` | ✔ | ✔ | Datos del usuario dueño del token (usuario, rol, nombre, apellidos, foto) |
 | POST | `/api/asistente/consultar` | ✔ | ✔ | Envía una pregunta al asistente; responde con IA real (Groq), usando el inventario actual como contexto |
@@ -255,12 +269,19 @@ ajenos al inventario — manteniendo un trato natural para saludos y cortesías.
 
 ## 10. Pruebas
 
-**Automáticas (JUnit 5)** – usan H2 en memoria, no tocan MySQL:
+**Automáticas del backend (JUnit 5)** – usan H2 en memoria, no tocan MySQL:
 ```bash
 ./mvnw test
 ```
-22 pruebas: consultas JPQL, transacciones (incluido el rollback del lote) y seguridad con JWT (login correcto e
+25 pruebas (22 del Avance 3 + recurso público, auditoría de movimientos y validación de usuarios): consultas JPQL, transacciones (incluido el rollback del lote) y seguridad con JWT (login correcto e
 incorrecto, token alterado, token expirado, cuenta desactivada y la matriz de permisos 200/201/401/403).
+
+**Automáticas del frontend (Vitest + HttpTestingController)** – simulan la API, no necesitan el backend encendido:
+```bash
+cd frontend
+npx ng test --watch=false
+```
+39 pruebas: contratos REST del servicio Inventario, sesión JWT, interceptor, guards, formularios de Productos y Movimientos, cálculos de Reportes y el modal reutilizable.
 
 **Postman** – importar los dos archivos de `docs/postman/` y ejecutar la colección con el *Runner*
 usando el entorno *La Esquina - Local* (38 solicitudes, 52 aserciones). La carpeta **00 Autenticación (JWT)**
@@ -274,45 +295,40 @@ Para que los valores coincidan con el informe, ejecutarla sobre una base recién
 ```
 nuevo-sistema-inventario/
 ├── src/main/java/com/laesquina/inventario
-│   ├── InventarioApplication.java
-│   ├── config/
-│   │   ├── DataInitializer.java       Datos iniciales (roles, usuarios, categorías, productos)
-│   │   ├── WebConfig.java             CORS, para que Angular (puerto 4200) consuma la API
-│   │   └── RecursosConfig.java        Expone las fotos de perfil como archivos estáticos
-│   ├── controller/
-│   │   ├── ProductoController.java
-│   │   ├── CategoriaController.java
-│   │   ├── MovimientoController.java
-│   │   ├── AsistenteController.java   POST /api/asistente/consultar
-│   │   ├── AuthController.java        POST /api/auth/login (emite el JWT) y GET /api/auth/me
-│   │   ├── UsuarioController.java     Gestión de usuarios (solo ADMIN)
-│   │   ├── PerfilController.java      Perfil del usuario autenticado
-│   │   ├── ManejadorErrores.java
-│   │   └── ErrorRespuesta.java
-│   ├── model/
-│   │   ├── Producto.java, Categoria.java, MovimientoInventario.java, TipoMovimiento.java
-│   │   ├── Usuario.java               Ampliado: nombre, apellidos, foto, activo
-│   │   └── Rol.java
-│   ├── repository/     Interfaces JpaRepository + consultas JPQL (@Query)
-│   ├── security/        SecurityConfig, JwtService, JwtAuthenticationFilter,
-│   │                    UsuarioDetailsService, RespuestasSeguridad
-│   └── service/
-│       ├── ProductoService.java, CategoriaService.java, MovimientoService.java (@Transactional)
-│       └── AsistenteService.java      Arma el contexto real y consulta a Groq
-├── fotos-perfil/        Carpeta donde se guardan las fotos de perfil subidas (generada en tiempo de ejecución)
-├── frontend/             Proyecto Angular 21, independiente del backend
+│   ├── config/          DataInitializer, WebConfig (CORS por variable), RecursosConfig (fotos)
+│   ├── controller/      Producto, Categoria, Movimiento, Asistente, Auth, Usuario, Perfil, Publico,
+│   │                    ManejadorErrores y ErrorRespuesta
+│   ├── model/           Producto, Categoria, MovimientoInventario (con registradoPor), TipoMovimiento, Usuario, Rol
+│   ├── repository/      Interfaces JpaRepository + consultas JPQL (@Query)
+│   ├── security/        SecurityConfig, JwtService, JwtAuthenticationFilter, UsuarioDetailsService, RespuestasSeguridad
+│   └── service/         ProductoService, CategoriaService, MovimientoService (@Transactional), AsistenteService
+├── src/test/            Pruebas JUnit (H2): seguridad JWT, transacciones y consultas JPQL
+├── database/
+│   └── script_base_datos.sql   Estructura + datos de prueba
+├── frontend/            Proyecto Angular 21, independiente del backend
+│   ├── src/environments/        environment.ts (producción) y environment.development.ts (localhost:8080)
 │   └── src/app/
-│       ├── core/
-│       │   ├── auth.ts, auth-interceptor.ts, auth-guard.ts   Sesión con JWT (token en sessionStorage)
-│       │   ├── inventario.ts          Servicio centralizado: productos, categorías, usuarios, perfil
-│       │   └── asistente-chat.ts      Estado del historial de chats (persiste al navegar entre vistas)
-│       ├── layout/dashboard/          Sidebar contraíble + navbar con avatar/nombre
-│       └── pages/
-│           ├── login/, panel/, productos/, alertas/, asistente/, usuarios/, perfil/
-└── docs/
-    ├── GUIA_EQUIPO.md          Guía para ejecutar el proyecto en otra PC
-    ├── INSTALACION_MYSQL.md    Instalación de MySQL 8.4 (Windows y macOS)
-    ├── postman/                Colección y entorno de Postman
-    └── sql/                    Consultas de verificación para MySQL Workbench
+│       ├── core/        auth, auth-interceptor, auth-guard, rol-guard, inventario (servicio HTTP), asistente-chat
+│       ├── shared/modal/        Modal reutilizable
+│       ├── layout/dashboard/    Barra lateral + barra superior
+│       └── pages/       login, panel, productos, movimientos, alertas, reportes, asistente, usuarios, perfil
+├── docs/                Guías, colección de Postman y consultas de verificación
+├── Dockerfile, docker-compose.yml, .env.example        Despliegue propuesto
+└── frontend/Dockerfile, frontend/nginx.conf
 ```
- 
+
+## 12. Despliegue (propuesto)
+
+Archivos incluidos: `Dockerfile` (backend), `frontend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml` y `.env.example`.
+
+```bash
+cp .env.example .env      # completar DB_PASSWORD, JWT_SECRET y GROQ_API_KEY
+docker compose up -d --build
+```
+
+- **mysql** (MySQL 8.4): ejecuta `database/script_base_datos.sql` la primera vez; los datos quedan en un volumen.
+- **backend** (Spring Boot): lee las credenciales de variables de entorno; no expone su puerto al exterior.
+- **frontend** (Nginx, puerto 80): sirve los archivos de `ng build` y reenvía `/api` y `/fotos-perfil` al backend.
+
+En producción el frontend usa `environment.ts` (`apiUrl` vacío), de modo que las peticiones van al mismo dominio y Nginx
+las reenvía a la API. Para publicar con HTTPS se agrega un certificado (por ejemplo, Let's Encrypt) en Nginx.

@@ -1,0 +1,68 @@
+<div class="encabezado">
+  <div>
+    <h2>Reportes</h2>
+    <p class="subtitulo">Calculados con los datos actuales de la base de datos.</p>
+  </div>
+  <button class="btn-secundario no-imprimir" (click)="imprimir()">Imprimir</button>
+</div>
+
+@if (cargando()) {
+<p>Cargando…</p>
+} @else if (error()) {
+<p class="mensaje-error">{{ error() }}</p>
+} @else {
+<section class="bloque">
+  <div class="titulo-bloque">
+    <h3>Inventario valorizado por categoría</h3>
+    <button class="btn-chico no-imprimir" (click)="exportarInventario()">Exportar CSV</button>
+  </div>
+  <table>
+    <thead>
+    <tr><th>Categoría</th><th>Productos</th><th>Unidades</th><th>Valor (S/)</th><th>Con stock bajo</th></tr>
+    </thead>
+    <tbody>
+    @for (f of porCategoria(); track f.categoria) {
+    <tr>
+      <td>{{ f.categoria }}</td>
+      <td>{{ f.productos }}</td>
+      <td>{{ f.unidades }}</td>
+      <td>{{ f.valor | number: '1.2-2' }}</td>
+      <td>{{ f.stockBajo }}</td>
+    </tr>
+    }
+    </tbody>
+    <tfoot>
+    <tr><td>Total</td><td>{{ productos().length }}</td><td>{{ totalUnidades() }}</td><td>{{ totalValor() | number: '1.2-2' }}</td><td></td></tr>
+    </tfoot>
+  </table>
+</section>
+
+<section class="bloque">
+  <div class="titulo-bloque">
+    <h3>Movimientos por producto</h3>
+    <div class="rango no-imprimir">
+      <label>Desde <input type="date" [value]="desde()" (change)="desde.set($any($event.target).value)" /></label>
+      <label>Hasta <input type="date" [value]="hasta()" (change)="hasta.set($any($event.target).value)" /></label>
+      <button class="btn-chico" (click)="exportarMovimientos()">Exportar CSV</button>
+    </div>
+  </div>
+  <p class="periodo">Periodo: {{ desde() }} al {{ hasta() }} · {{ movimientosEnRango().length }} movimientos</p>
+  <table>
+    <thead>
+    <tr><th>Producto</th><th>Entradas</th><th>Salidas</th><th>Neto</th></tr>
+    </thead>
+    <tbody>
+    @for (f of porProducto(); track f.producto) {
+    <tr>
+      <td>{{ f.producto }}</td>
+      <td>{{ f.entradas }}</td>
+      <td>{{ f.salidas }}</td>
+      <td [class.negativo]="f.neto < 0">{{ f.neto }}</td>
+    </tr>
+    } @empty {
+    <tr><td colspan="4" class="vacio">No hay movimientos en el periodo seleccionado.</td></tr>
+    }
+    </tbody>
+  </table>
+</section>
+}
