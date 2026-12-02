@@ -1,0 +1,42 @@
+# Ajustes para publicar el sistema en una maquina virtual pequena de Azure (1 GB de RAM) con HTTPS.
+# Se usa JUNTO con el docker-compose.yml principal (desde la raiz del repositorio):
+#   docker compose -f docker-compose.yml -f despliegue/azure/docker-compose.azure.yml up -d
+services:
+  mysql:
+    # MySQL 8.4 con un consumo de memoria reducido (los datos del minimarket son pocos)
+    command:
+      - --innodb-buffer-pool-size=64M
+      - --performance-schema=OFF
+      - --max-connections=30
+      - --tmp-table-size=16M
+      - --max-heap-table-size=16M
+
+  backend:
+    environment:
+      # Limita la memoria de la JVM para que entren MySQL, Spring Boot y Nginx en 1 GB
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx300m -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+UseSerialGC"
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+
+  frontend:
+    # Nginx ya no publica el puerto 80: ahora lo recibe Caddy
+    ports: !reset []
+
+  caddy:
+    # Puerta de entrada con HTTPS: obtiene y renueva solo el certificado de Let's Encrypt
+    image: caddy:2.8-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMINIO: ${DOMINIO}
+    volumes:
+      - ./despliegue/azure/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-datos:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  caddy-datos:
+  caddy-config:

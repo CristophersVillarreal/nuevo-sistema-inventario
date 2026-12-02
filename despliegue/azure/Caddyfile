@@ -1,0 +1,8 @@
+# Caddy recibe las peticiones en 80/443, gestiona el certificado HTTPS y las reenvia a Nginx (frontend),
+# que a su vez sirve Angular y reenvia /api y /fotos-perfil al backend Spring Boot.
+# DOMINIO se define en el archivo .env (ej.: laesquina.eastus2.cloudapp.azure.com).
+# Si se escribe con "http://" delante, se sirve sin HTTPS (solo como plan de respaldo).
+{$DOMINIO} {
+	encode gzip
+	reverse_proxy frontend:80
+}

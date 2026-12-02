@@ -313,7 +313,8 @@ nuevo-sistema-inventario/
 │       ├── layout/dashboard/    Barra lateral + barra superior
 │       └── pages/       login, panel, productos, movimientos, alertas, reportes, asistente, usuarios, perfil
 ├── docs/                Guías, colección de Postman y consultas de verificación
-├── Dockerfile, docker-compose.yml, .env.example        Despliegue propuesto
+├── Dockerfile, docker-compose.yml, .env.example        Despliegue con Docker
+├── despliegue/azure/    Ajustes para la VM de Azure (Caddy + HTTPS, memoria) e instalar.sh
 └── frontend/Dockerfile, frontend/nginx.conf
 ```
 
@@ -331,4 +332,22 @@ docker compose up -d --build
 - **frontend** (Nginx, puerto 80): sirve los archivos de `ng build` y reenvía `/api` y `/fotos-perfil` al backend.
 
 En producción el frontend usa `environment.ts` (`apiUrl` vacío), de modo que las peticiones van al mismo dominio y Nginx
-las reenvía a la API. Para publicar con HTTPS se agrega un certificado (por ejemplo, Let's Encrypt) en Nginx.
+las reenvía a la API.
+
+### Publicación en Azure (máquina virtual con HTTPS)
+
+`despliegue/azure/` contiene lo necesario para publicar todo en una VM Ubuntu de Azure for Students (1 GB de RAM):
+
+- `docker-compose.azure.yml`: se suma al `docker-compose.yml` principal; reduce la memoria de MySQL y de la JVM y agrega
+  **Caddy** como puerta de entrada, que obtiene y renueva solo el certificado HTTPS de Let's Encrypt.
+- `Caddyfile`: reenvía el tráfico HTTPS a Nginx (frontend).
+- `instalar.sh`: crea 4 GB de swap, instala Docker, genera el `.env` con claves aleatorias en el servidor y levanta los servicios.
+
+```bash
+git clone https://github.com/CristophersVillarreal/nuevo-sistema-inventario.git
+cd nuevo-sistema-inventario
+bash despliegue/azure/instalar.sh <nombre>.<region>.cloudapp.azure.com
+```
+
+Flujo publicado: navegador → Caddy (443, HTTPS) → Nginx + Angular → `/api` → Spring Boot (8080, interno) → MySQL 8.4 (3306, interno).
+Solo los puertos 22, 80 y 443 quedan abiertos en la VM.
